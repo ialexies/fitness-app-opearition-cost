@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness App - Operational Cost Calculator (PHP)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .section h3 {
+            color: #555;
+            margin: 20px 0 15px 0;
+            font-size: 1.3em;
+        }
+
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .cost-item label {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .cost-item .info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        /* Adjustments for VPS tiers */
+        .cost-item.vps-row .info {
+            flex: 1.5;
+        }
+
+        .cost-item.vps-row .tier-selector {
+            flex: 1;
+        }
+
+        .cost-item .name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .cost-item .description {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .cost-item .pricing {
+            text-align: right;
+            min-width: 200px;
+        }
+
+        .cost-item .price {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .cost-item .frequency {
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.active {
+            background: #667eea;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            top: 3px;
+            left: 3px;
+            transition: left 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active::after {
+            left: 33px;
+        }
+
+        .tier-selector {
+            display: flex;
+            gap: 10px;
+            margin-left: 20px;
+        }
+
+        .tier-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .tier-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tier-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* Styling for the new mode buttons */
+        .mode-selector button {
+            padding: 12px 24px;
+            font-size: 1em;
+            font-weight: 600;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-selector button:first-child {
+            background: #2ecc71;
+            color: white;
+            border: 2px solid #2ecc71;
+        }
+
+        .mode-selector button:last-child {
+            background: #e74c3c;
+            color: white;
+            border: 2px solid #e74c3c;
+        }
+
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 15px;
+            margin-top: 40px;
+        }
+
+        .summary h2 {
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+        }
+
+        .summary-table {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .summary-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .summary-table th,
+        .summary-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .summary-table th {
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
+        .summary-table tr:last-child td {
+            border-bottom: none;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .required-badge {
+            display: inline-block;
+            background: #e74c3c;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-left: 10px;
+        }
+
+        .optional-badge {
+            display: inline-block;
+            background: #27ae60;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-left: 10px;
+        }
+
+        .free-badge {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-left: 10px;
+        }
+
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .warning {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #721c24;
+        }
+
+        .warning strong {
+            color: #dc3545;
+        }
+
+        .suggestion {
+            background: #d1ecf1;
+            border-left: 4px solid #0c5460;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #0c5460;
+        }
+
+        .suggestion strong {
+            color: #0c5460;
+        }
+
+        .info-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            line-height: 18px;
+            text-align: center;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: help;
+            margin-left: 8px;
+            vertical-align: middle;
+            position: relative;
+        }
+
+        .info-icon:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            white-space: normal;
+            max-width: 300px;
+            width: max-content;
+            z-index: 1000;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            line-height: 1.4;
+        }
+
+        .info-icon:hover::before {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: #333;
+            margin-bottom: -5px;
+        }
+
+        .additional-costs {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .additional-costs h3 {
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .cost-input-group {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .cost-input-group label {
+            flex: 1;
+            font-weight: 500;
+            min-width: 200px;
+        }
+
+        .cost-input-group input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.9em;
+            min-width: 100px;
+        }
+
+        .cost-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .cost-input-group .tier-buttons {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .retainer-price-display {
+            min-width: 120px;
+            text-align: right;
+        }
+
+        .retainer-price-display #retainer-price {
+            font-weight: 600;
+            color: #667eea;
+            display: block;
+        }
+
+        .retainer-frequency {
+            display: block;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .validation-messages {
+            margin-top: 20px;
+        }
+
+        .exchange-rate {
+            text-align: center;
+            padding: 15px;
+            background: #e8f4f8;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .cost-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .cost-item .pricing {
+                width: 100%;
+                text-align: left;
+                margin-top: 10px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Fitness App</h1>
+            <p>Operational Cost Calculator (Philippine Peso)</p>
+        </div>
+
+        <div class="content">
+            <div class="exchange-rate">
+                <strong>Exchange Rate:</strong> 1 USD = ₱57 PHP (approximate, as of 2024-2025)
+                <button onclick="updateUI();"
+                    style="margin-left: 20px; padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">🔄
+                    Refresh Totals</button>
+            </div>
+
+            <!-- Mode Selector Buttons -->
+            <div class="mode-selector" style="text-align: center; margin-bottom: 30px;">
+                <button class="tier-btn" id="mode-min" onclick="setMinimumCostMode()" style="margin-right: 10px;">📉
+                    Minimum Cost</button>
+                <button class="tier-btn" id="mode-max" onclick="setMaximumPerformanceMode()">🚀 Max Performance</button>
+            </div>
+
+            <!-- Required Services -->
+            <div class="section">
+                <h2>Required Services <span class="required-badge">Cannot Defer</span></h2>
+
+                <div class="cost-item vps-row">
+                    <div class="info">
+                        <div class="name">Server Hosting (VPS)
+                            <span class="info-icon"
+                                data-tooltip="Virtual Private Server hosting. Choose based on expected traffic: Small (1-100 users), Medium (100-500 users), Large (500+ users)">ℹ</span>
+                        </div>
+                        <div class="description">Essential hosting for backend, database, and services</div>
+                    </div>
+                    <div class="tier-selector vps-tiers">
+                        <div class="tier-btn" id="vps-small" onclick="selectVpsTier('small')">Small (₱1.1K - ₱1.8K)
+                        </div>
+                        <div class="tier-btn active" id="vps-medium" onclick="selectVpsTier('medium')">Medium (₱1.8K -
+                            ₱2.8K)</div>
+                        <div class="tier-btn" id="vps-large" onclick="selectVpsTier('large')">Large (₱2.8K - ₱5.5K)
+                        </div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="server-price"></div>
+                        <div class="frequency">per month</div>
+                    </div>
+                </div>
+
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Domain Name
+                            <span class="info-icon"
+                                data-tooltip="Annual domain registration fee. Prices vary by TLD (.com, .ph, etc.). This is required and cannot be deferred.">ℹ</span>
+                        </div>
+                        <div class="description">Required domain (cannot use subdomain)</div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="domain-price"></div>
+                        <div class="frequency">per year</div>
+                    </div>
+                </div>
+
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Apple Developer Program
+                            <span class="info-icon"
+                                data-tooltip="Annual subscription required to publish iOS apps on the App Store. Includes access to beta testing tools and advanced app features.">ℹ</span>
+                        </div>
+                        <div class="description">Required for iOS app development and App Store</div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="apple-price"></div>
+                        <div class="frequency">per year</div>
+                    </div>
+                </div>
+
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Google Play Registration
+                            <span class="info-icon"
+                                data-tooltip="One-time registration fee to publish Android apps on Google Play Store. No annual renewal required.">ℹ</span>
+                        </div>
+                        <div class="description">One-time registration for Android app</div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="google-price"></div>
+                        <div class="frequency">one-time</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optional Services -->
+            <div class="section">
+                <h2>Optional Services <span class="optional-badge">Select Tier</span></h2>
+
+                <h3>Cloudflare</h3>
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Cloudflare Pro <span class="optional-badge">Optional</span>
+                            <span class="info-icon"
+                                data-tooltip="Free tier includes basic DDoS protection and CDN. Pro tier adds advanced analytics, image optimization, and priority support.">ℹ</span>
+                        </div>
+                        <div class="description">Advanced DDoS protection and analytics</div>
+                    </div>
+                    <div class="tier-selector">
+                        <div class="tier-btn active" id="cloudflare-free" onclick="selectTier('cloudflare', 'free')">
+                            Free Tier</div>
+                        <div class="tier-btn" id="cloudflare-paid" onclick="selectTier('cloudflare', 'paid')">Pro
+                            (₱1,140/mo)</div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="cloudflare-price">₱0</div>
+                        <div class="frequency">per month</div>
+                    </div>
+                </div>
+
+                <h3>Email Service (Resend)</h3>
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Resend Email <span class="free-badge">Free Tier</span>
+                            <span class="info-icon"
+                                data-tooltip="Free tier: 3,000 transactional emails/month (registration, password reset, notifications). Paid tier: 50,000 emails/month. Upgrade when you exceed free tier limits.">ℹ</span>
+                        </div>
+                        <div class="description">3,000 emails/month free, 50,000 emails/month paid</div>
+                    </div>
+                    <div class="tier-selector">
+                        <div class="tier-btn active" id="resend-free" onclick="selectTier('resend', 'free')">Free
+                            (3K/mo)</div>
+                        <div class="tier-btn" id="resend-paid" onclick="selectTier('resend', 'paid')">Paid (50K/mo)
+                        </div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="resend-price">₱0</div>
+                        <div class="frequency">per month</div>
+                    </div>
+                </div>
+
+                <h3>Error Monitoring (Sentry)</h3>
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Sentry <span class="free-badge">Free Tier</span>
+                            <span class="info-icon"
+                                data-tooltip="Free tier: 5,000 error events/month. Paid tier: Unlimited errors with advanced features like release tracking and performance monitoring.">ℹ</span>
+                        </div>
+                        <div class="description">5,000 errors/month free, unlimited paid</div>
+                    </div>
+                    <div class="tier-selector">
+                        <div class="tier-btn active" id="sentry-free" onclick="selectTier('sentry', 'free')">Free
+                            (5K/mo)</div>
+                        <div class="tier-btn" id="sentry-paid" onclick="selectTier('sentry', 'paid')">Paid (Unlimited)
+                        </div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="sentry-price">₱0</div>
+                        <div class="frequency">per month</div>
+                    </div>
+                </div>
+
+                <h3>SSL Certificate</h3>
+                <div class="cost-item">
+                    <div class="info">
+                        <div class="name">Premium SSL <span class="optional-badge">Optional</span>
+                            <span class="info-icon"
+                                data-tooltip="Let's Encrypt (free) provides the same security as paid SSL certificates. Premium SSL is only needed for extended validation certificates or specific compliance requirements.">ℹ</span>
+                        </div>
+                        <div class="description">Free Let's Encrypt available (recommended)</div>
+                    </div>
+                    <div class="tier-selector">
+                        <div class="tier-btn active" id="ssl-free" onclick="selectTier('ssl', 'free')">Let's Encrypt
+                            (Free)</div>
+                        <div class="tier-btn" id="ssl-paid" onclick="selectTier('ssl', 'paid')">Premium
+                            (₱2,850-₱11,400/yr)</div>
+                    </div>
+                    <div class="pricing">
+                        <div class="price" id="ssl-price">₱0</div>
+                        <div class="frequency">per year</div>
+                    </div>
+                </div>
+
+                <div class="note">
+                    <strong>Note:</strong> Stripe payment processing has no monthly fee. Only transaction fees apply
+                    (2.9% + ₱17.10 per successful payment).
+                </div>
+            </div>
+
+            <!-- Additional Cost Categories -->
+            <div class="section">
+                <h2>Additional Cost Categories <span class="optional-badge">Optional</span></h2>
+
+                <div class="additional-costs">
+                    <h3>Ongoing Support & Maintenance</h3>
+                    <div class="cost-input-group">
+                        <label>
+                            Recommended Monthly Maintenance Retainer
+                            <span class="info-icon"
+                                data-tooltip="Covers 20 hours/month (₱250/hour) for: Infrastructure health, Code dependencies updates, Compliance & integrations, Emergency buffer. Includes proactive stability, security patches, and critical bug fixes. Does NOT include: new features, major refactoring, user support, or scaling upgrades.">ℹ️</span>
+                        </label>
+                        <div class="tier-buttons">
+                            <div class="tier-btn active" id="retainer-0" onclick="selectRetainerTier(0)">
+                                ₱0 (Not Included)
+                            </div>
+                            <div class="tier-btn" id="retainer-5000" onclick="selectRetainerTier(5000)">
+                                ₱5,000 (Included)
+                            </div>
+                        </div>
+                        <div class="retainer-price-display">
+                            <span id="retainer-price">₱0</span>
+                            <span class="retainer-frequency">per month</span>
+                        </div>
+                    </div>
+                    <div class="note" style="margin-top: 20px;">
+                        <strong>📋 Maintenance Retainer Breakdown (20 hours/month @ ₱5,000):</strong>
+                        <ul style="margin: 10px 0; padding-left: 25px;">
+                            <li><strong>Infrastructure Health:</strong> Server patching (Linux OS, Docker updates),
+                                verifying backups, monitoring resource usage (CPU/RAM/Disk), cleaning up logs</li>
+                            <li><strong>Code Dependencies:</strong> Running security audits, updating Node.js (NPM),
+                                Flutter (Dart), and React dependencies to prevent known vulnerabilities and ensure
+                                compatibility</li>
+                            <li><strong>Compliance & Integrations:</strong> Checking status of Stripe, Google Play, and
+                                Apple Developer accounts. Minor adjustments for third-party API changes</li>
+                            <li><strong>Emergency Buffer:</strong> Reserved for urgent, unpredictable issues (Tier 1
+                                errors, API downtime, payment failures, emergency rollbacks, security alerts)</li>
+                        </ul>
+                        <strong>⚠️ What is NOT Included:</strong>
+                        <ul style="margin: 10px 0; padding-left: 25px;">
+                            <li>New feature development</li>
+                            <li>Major refactoring or architecture changes</li>
+                            <li>User support or customer service</li>
+                            <li>Hardware/scaling upgrades or cloud provider migrations</li>
+                        </ul>
+                        <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #666;"><em>Note: If emergency work
+                                exceeds 20 hours in a month, excess time will be billed separately at ₱250/hour.</em>
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Validation and Warnings -->
+            <div class="section">
+                <h2>💡 Insights & Recommendations</h2>
+                <div id="validation-messages" class="validation-messages">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="summary">
+                <h2>💰 Cost Summary</h2>
+
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="label">Monthly Cost</div>
+                        <div class="value" id="summary-monthly"></div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="label">Annual Cost (Recurring)</div>
+                        <div class="value" id="summary-annual"></div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="label">One-Time Cost</div>
+                        <div class="value" id="summary-onetime"></div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="label">Total Year 1 Cost</div>
+                        <div class="value" id="summary-total"></div>
+                    </div>
+                </div>
+
+                <div class="summary-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Monthly (PHP)</th>
+                                <th>Annual (PHP)</th>
+                                <th>One-Time (PHP)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body">
+                            <!-- Dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cost data
+        const costs = {
+            vps: {
+                small: { min: 1140, max: 1800, frequency: 'monthly' },
+                medium: { min: 1800, max: 2850, frequency: 'monthly' },
+                large: { min: 2850, max: 5500, frequency: 'monthly' }
+            },
+            domain: { min: 570, max: 855, frequency: 'annual' },
+            apple: { min: 5643, max: 5643, frequency: 'annual' },
+            google: { min: 1425, max: 1425, frequency: 'onetime' },
+            cloudflare: { free: 0, paid: 1140, frequency: 'monthly' },
+            resend: { free: 0, paid: 1140, frequency: 'monthly' },
+            sentry: { free: 0, paid: 1482, frequency: 'monthly' },
+            ssl: { free: 0, paidMin: 2850, paidMax: 11400, frequency: 'annual' }
+        };
+
+        // Service states: VPS starts at 'small' (lowest cost). Optionals start on free tier.
+        const serviceStates = {
+            vps: { tier: 'small' },
+            cloudflare: { tier: 'free' },
+            resend: { tier: 'free' },
+            sentry: { tier: 'free' },
+            ssl: { tier: 'free' }
+        };
+
+        const optionalServicesList = ['cloudflare', 'resend', 'sentry', 'ssl'];
+
+        // Additional costs tracking
+        const additionalCosts = {
+            maintenanceRetainer: 0     // Monthly (Recommended: 20 hours @ ₱250/hour) - Can be 0 or 5000 (default: 0)
+        };
+
+        // Helper function to format currency
+        function formatPHP(amount) {
+            if (typeof amount === 'number') {
+                // Ensure rounding for currency display
+                return `₱${Math.round(amount).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`;
+            }
+            return '₱-';
+        }
+
+        // Helper function to format ranges
+        const getRange = (min, max) => min !== max ? `${formatPHP(min)} - ${formatPHP(max)}` : formatPHP(min);
+
+        // Reactive update function
+        function updateUI() {
+            calculateTotals();
+        }
+
+        window.updateUI = updateUI;
+
+        // --- VPS Specific Logic ---
+        function selectVpsTier(tier) {
+            serviceStates.vps.tier = tier;
+
+            // Update button visual state
+            ['small', 'medium', 'large'].forEach(t => {
+                const btn = document.getElementById(`vps-${t}`);
+                if (btn) btn.classList.toggle('active', t === tier);
+            });
+
+            updatePricing('vps');
+            updateUI();
+        }
+        window.selectVpsTier = selectVpsTier;
+        // --- End VPS Specific Logic ---
+
+
+        // --- Helper to set Optional Service Visuals and State ---
+        function setOptionalServiceState(service, tier) {
+            serviceStates[service].tier = tier;
+
+            // Update tier buttons
+            const freeBtn = document.getElementById(`${service}-free`);
+            const paidBtn = document.getElementById(`${service}-paid`);
+            if (freeBtn) freeBtn.classList.toggle('active', tier === 'free');
+            if (paidBtn) paidBtn.classList.toggle('active', tier === 'paid');
+
+            // Update price display
+            updatePricing(service);
+        }
+
+        function selectTier(service, tier) {
+            // Update tier and visuals
+            setOptionalServiceState(service, tier);
+            updateUI();
+        }
+
+        window.selectTier = selectTier;
+
+        // Select maintenance retainer tier (0 or 5000)
+        function selectRetainerTier(value) {
+            additionalCosts.maintenanceRetainer = value;
+
+            // Update button states
+            document.getElementById('retainer-5000').classList.toggle('active', value === 5000);
+            document.getElementById('retainer-0').classList.toggle('active', value === 0);
+
+            // Update price display
+            const priceEl = document.getElementById('retainer-price');
+            if (priceEl) {
+                priceEl.textContent = formatPHP(value);
+            }
+
+            updateUI();
+        }
+
+        window.selectRetainerTier = selectRetainerTier;
+
+        function updatePricing(service) {
+            // Mandatories (Fixed/Tiered)
+            if (service === 'vps') {
+                const vpsCost = costs.vps[serviceStates.vps.tier];
+                document.getElementById('server-price').textContent = getRange(vpsCost.min, vpsCost.max);
+                return;
+            } else if (service === 'domain') {
+                const domainEl = document.getElementById('domain-price');
+                if (domainEl) {
+                    domainEl.textContent = getRange(costs.domain.min, costs.domain.max);
+                    domainEl.innerHTML = getRange(costs.domain.min, costs.domain.max);
+                }
+                return;
+            } else if (service === 'apple') {
+                const appleEl = document.getElementById('apple-price');
+                if (appleEl) {
+                    appleEl.textContent = formatPHP(costs.apple.min);
+                    appleEl.innerHTML = formatPHP(costs.apple.min);
+                }
+                return;
+            } else if (service === 'google') {
+                const googleEl = document.getElementById('google-price');
+                if (googleEl) {
+                    googleEl.textContent = formatPHP(costs.google.min);
+                    googleEl.innerHTML = formatPHP(costs.google.min);
+                }
+                return;
+            }
+
+            // Optionals
+            const state = serviceStates[service];
+            const priceEl = document.getElementById(`${service}-price`);
+
+            if (!priceEl) return;
+
+            // Show price based on tier
+            if (state.tier === 'free') {
+                priceEl.textContent = '₱0';
+                priceEl.innerHTML = '₱0';
+                return;
+            }
+
+            const cost = costs[service];
+            let priceText;
+
+            if (service === 'ssl') {
+                priceText = getRange(cost.paidMin, cost.paidMax);
+            } else {
+                priceText = formatPHP(cost.paid);
+            }
+
+            priceEl.textContent = priceText;
+            priceEl.innerHTML = priceText;
+        }
+
+        // --- Mode Selector Functions ---
+
+        function setMinimumCostMode() {
+            // 1. Set VPS to Smallest Tier (Required Service Update)
+            selectVpsTier('small');
+
+            // 2. Set all optional services to Free Tier
+            optionalServicesList.forEach(service => {
+                setOptionalServiceState(service, 'free');
+            });
+
+            // 3. Set maintenance retainer to 0 (not included in minimum cost)
+            selectRetainerTier(0);
+
+            // 4. Ensure all UI and totals update
+            updateUI();
+        }
+        window.setMinimumCostMode = setMinimumCostMode;
+
+        function setMaximumPerformanceMode() {
+            // 1. Set VPS to Largest Tier (Required Service Update)
+            selectVpsTier('large');
+
+            // 2. Set all optional services to paid tier
+            optionalServicesList.forEach(service => {
+                setOptionalServiceState(service, 'paid');
+            });
+
+            // 3. Set maintenance retainer to 5000 (included in max performance)
+            selectRetainerTier(5000);
+
+            // 4. Ensure all UI and totals update
+            updateUI();
+        }
+        window.setMaximumPerformanceMode = setMaximumPerformanceMode;
+
+        // --- End Mode Selector Functions ---
+
+
+        function calculateTotals() {
+            const vpsTier = serviceStates.vps.tier;
+            const vpsCost = costs.vps[vpsTier];
+
+            // 1. Initialize with REQUIRED monthly costs (Server Hosting)
+            let monthlyMin = vpsCost.min;
+            let monthlyMax = vpsCost.max;
+
+            // 2. Initialize with REQUIRED fixed annual/one-time costs
+            let annualFixedMin = costs.domain.min + costs.apple.min;
+            let annualFixedMax = costs.domain.max + costs.domain.max; // NOTE: Domain max cost slightly higher on renewal/higher cost domain
+            let oneTime = costs.google.min;
+
+            // 3. Add monthly optional services (only if paid tier)
+            const optionalMonthlyServices = ['cloudflare', 'resend', 'sentry'];
+            optionalMonthlyServices.forEach(service => {
+                if (serviceStates[service].tier === 'paid') {
+                    monthlyMin += costs[service].paid;
+                    monthlyMax += costs[service].paid;
+                }
+            });
+
+            // 3.5. Add additional monthly costs (maintenance retainer)
+            monthlyMin += additionalCosts.maintenanceRetainer;
+            monthlyMax += additionalCosts.maintenanceRetainer;
+
+            // 4. Calculate total annual costs (Monthly * 12 + Fixed Annual Costs)
+            let annualMin = (monthlyMin * 12) + costs.domain.min + costs.apple.min;
+            let annualMax = (monthlyMax * 12) + costs.domain.max + costs.apple.max;
+
+            // 5. Add SSL if paid tier (Annual cost)
+            if (serviceStates.ssl.tier === 'paid') {
+                annualMin += costs.ssl.paidMin;
+                annualMax += costs.ssl.paidMax;
+            }
+
+            // 6. One-time costs (only Google Play registration)
+
+            // 7. Total Year 1
+            const totalMin = annualMin + oneTime;
+            const totalMax = annualMax + oneTime;
+
+            // Prepare text values
+            const monthlyText = getRange(monthlyMin, monthlyMax);
+            const annualText = getRange(annualMin, annualMax);
+            const onetimeText = formatPHP(oneTime);
+            const totalText = getRange(totalMin, totalMax);
+
+            // Update elements (using innerHTML for better compatibility)
+            document.querySelector('#summary-monthly').innerHTML = monthlyText;
+            document.querySelector('#summary-annual').innerHTML = annualText;
+            document.querySelector('#summary-onetime').innerHTML = onetimeText;
+            document.querySelector('#summary-total').innerHTML = totalText;
+
+            // Update summary table
+            updateSummaryTable(monthlyMin, monthlyMax, annualMin, annualMax, oneTime);
+
+            // Generate validation messages and warnings
+            generateValidationMessages(monthlyMin, monthlyMax, annualMin, annualMax, oneTime);
+        }
+
+        // Update additional costs from input fields
+        function updateAdditionalCosts() {
+            // Maintenance retainer is handled by selectRetainerTier, so we don't read it from input
+            updateUI();
+        }
+
+        // Generate validation messages and warnings
+        function generateValidationMessages(monthlyMin, monthlyMax, annualMin, annualMax, oneTime) {
+            const messagesDiv = document.getElementById('validation-messages');
+            if (!messagesDiv) return;
+
+            messagesDiv.innerHTML = '';
+            const messages = [];
+
+            // Calculate potential savings
+            let potentialSavings = 0;
+            const paidServices = [];
+
+            if (serviceStates.cloudflare.tier === 'paid') {
+                potentialSavings += costs.cloudflare.paid * 12;
+                paidServices.push('Cloudflare Pro');
+            }
+            if (serviceStates.resend.tier === 'paid') {
+                potentialSavings += costs.resend.paid * 12;
+                paidServices.push('Resend Email');
+            }
+            if (serviceStates.sentry.tier === 'paid') {
+                potentialSavings += costs.sentry.paid * 12;
+                paidServices.push('Sentry');
+            }
+            if (serviceStates.ssl.tier === 'paid') {
+                potentialSavings += costs.ssl.paidMin;
+                paidServices.push('Premium SSL');
+            }
+
+            // Warning: High cost scenario
+            if (monthlyMax > 5000) {
+                messages.push({
+                    type: 'warning',
+                    text: `<strong>High Monthly Cost Alert:</strong> Your monthly costs (${formatPHP(monthlyMax)}) are quite high. Consider using free tiers for optional services to reduce costs.`
+                });
+            }
+
+            // Suggestion: Potential savings
+            if (potentialSavings > 0) {
+                messages.push({
+                    type: 'suggestion',
+                    text: `<strong>💡 Cost Optimization:</strong> You could save up to ${formatPHP(potentialSavings)}/year by switching ${paidServices.join(', ')} to free tiers. Free tiers are sufficient for most startups.`
+                });
+            }
+
+            // Info: All free tiers
+            const allFree = optionalServicesList.every(s => serviceStates[s].tier === 'free');
+            if (allFree) {
+                messages.push({
+                    type: 'note',
+                    text: `<strong>✓ Optimal Configuration:</strong> All optional services are on free tiers. This is the recommended setup for startup phase. Monitor usage and upgrade only when you consistently exceed free tier limits.`
+                });
+            }
+
+            // Warning: VPS tier too small for growth
+            if (serviceStates.vps.tier === 'small' && monthlyMax < 2000) {
+                messages.push({
+                    type: 'warning',
+                    text: `<strong>Growth Planning:</strong> Small VPS tier is good for startup, but plan to upgrade to Medium tier when you reach 100+ active users to maintain performance.`
+                });
+            }
+
+            // Info: Additional costs
+            if (additionalCosts.maintenanceRetainer > 0) {
+                messages.push({
+                    type: 'note',
+                    text: `<strong>Additional Costs Included:</strong> Maintenance Retainer: ${formatPHP(additionalCosts.maintenanceRetainer)}/month. This is factored into your total.`
+                });
+            }
+
+            // Suggestion: Startup phase
+            if (monthlyMax < 3000 && allFree) {
+                messages.push({
+                    type: 'suggestion',
+                    text: `<strong>✓ Great for Startup:</strong> Your current configuration (${formatPHP(monthlyMax)}/month) is ideal for the startup phase. Total Year 1: ${formatPHP(annualMax + oneTime)}.`
+                });
+            }
+
+            // Display messages
+            messages.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = msg.type === 'warning' ? 'warning' : msg.type === 'suggestion' ? 'suggestion' : 'note';
+                div.innerHTML = msg.text;
+                messagesDiv.appendChild(div);
+            });
+
+            // If no messages, show positive message
+            if (messages.length === 0) {
+                const div = document.createElement('div');
+                div.className = 'note';
+                div.innerHTML = '<strong>✓ Configuration looks good!</strong> Your cost setup is optimized for your current needs.';
+                messagesDiv.appendChild(div);
+            }
+        }
+
+        function updateSummaryTable(monthlyMin, monthlyMax, annualMin, annualMax, oneTime) {
+            const tbody = document.getElementById('summary-table-body');
+            tbody.innerHTML = '';
+
+            // Helper to get formatted or dash
+            const getRange = (min, max) => min !== max ? `${formatPHP(min)} - ${formatPHP(max)}` : formatPHP(min);
+            const getRangeVps = (tier) => getRange(costs.vps[tier].min, costs.vps[tier].max);
+            const getRangeVpsAnnual = (tier) => getRange(costs.vps[tier].min * 12, costs.vps[tier].max * 12);
+
+            const currentVpsTier = serviceStates.vps.tier;
+
+            // Server
+            addTableRow(tbody, `Server Hosting (${currentVpsTier.toUpperCase()})`, getRangeVps(currentVpsTier),
+                getRangeVpsAnnual(currentVpsTier), '-');
+
+            // Domain
+            addTableRow(tbody, 'Domain', '-', getRange(costs.domain.min, costs.domain.max), '-');
+
+            // Apple Developer
+            addTableRow(tbody, 'Apple Developer', '-', formatPHP(costs.apple.min), '-');
+
+            // Google Play (One-time)
+            addTableRow(tbody, 'Google Play', '-', '-', formatPHP(oneTime));
+
+            // Optional services
+            optionalServicesList.forEach(service => {
+                const state = serviceStates[service];
+                const serviceName = service.charAt(0).toUpperCase() + service.slice(1);
+
+                if (state.tier === 'paid') {
+                    const price = costs[service].paid;
+                    addTableRow(tbody, `${serviceName} Paid`, formatPHP(price), formatPHP(price * 12), '-');
+                } else {
+                    addTableRow(tbody, `${serviceName} Free Tier`, '₱0', '₱0', '-');
+                }
+            });
+
+            // SSL
+            if (serviceStates.ssl.tier === 'paid') {
+                addTableRow(tbody, 'Premium SSL', '-', getRange(costs.ssl.paidMin, costs.ssl.paidMax), '-');
+            } else {
+                addTableRow(tbody, 'Free SSL', '₱0', '₱0', '-');
+            }
+
+            // Additional costs - Monthly
+            if (additionalCosts.maintenanceRetainer > 0) {
+                addTableRow(tbody, 'Maintenance Retainer (20 hrs/month)', formatPHP(additionalCosts.maintenanceRetainer), formatPHP(additionalCosts.maintenanceRetainer * 12), '-');
+            }
+
+
+            // Total row
+            // Calculate total one-time costs
+            const totalOneTimeCosts = oneTime;
+            const totalYear1Min = annualMin + oneTime;
+            const totalYear1Max = annualMax + oneTime;
+
+            const totalRow = tbody.insertRow();
+            totalRow.style.fontWeight = 'bold';
+            totalRow.insertCell(0).textContent = 'TOTAL (Recurring)';
+            totalRow.insertCell(1).innerHTML = getRange(monthlyMin, monthlyMax);
+            totalRow.insertCell(2).innerHTML = getRange(annualMin, annualMax);
+            totalRow.insertCell(3).innerHTML = formatPHP(totalOneTimeCosts);
+
+            // Add an extra Total Year 1 row below the table for emphasis
+            const totalYear1Row = tbody.insertRow();
+            totalYear1Row.style.background = 'rgba(255,255,255,0.2)';
+            totalYear1Row.style.borderTop = '2px solid white';
+            totalYear1Row.insertCell(0).textContent = 'TOTAL YEAR 1 COST';
+            totalYear1Row.insertCell(1).textContent = '-';
+            totalYear1Row.insertCell(2).textContent = '-';
+            totalYear1Row.insertCell(3).innerHTML = getRange(totalYear1Min, totalYear1Max);
+        }
+
+        function addTableRow(tbody, service, monthly, annual, onetime) {
+            const row = tbody.insertRow();
+            row.insertCell(0).textContent = service;
+            row.insertCell(1).innerHTML = monthly;
+            row.insertCell(2).innerHTML = annual;
+            row.insertCell(3).innerHTML = onetime;
+        }
+
+        // Initialize
+        function init() {
+            // Update required services prices immediately
+            updatePricing('domain');
+            updatePricing('apple');
+            updatePricing('google');
+            updatePricing('vps');
+
+            // Update all optional services to show ₱0 (free tier default)
+            optionalServicesList.forEach(service => {
+                updatePricing(service);
+            });
+
+            // Initialize maintenance retainer display (default is 0 - not included)
+            const retainerPriceEl = document.getElementById('retainer-price');
+            if (retainerPriceEl) {
+                retainerPriceEl.textContent = formatPHP(additionalCosts.maintenanceRetainer);
+            }
+
+            // Initialize additional costs from input fields
+            updateAdditionalCosts();
+
+            // Set the default state to the Minimum Cost mode (Lowest cost, free tiers)
+            setMinimumCostMode();
+
+            // Double-check all prices after a brief delay
+            setTimeout(() => {
+                updatePricing('domain');
+                updatePricing('apple');
+                updatePricing('google');
+                optionalServicesList.forEach(service => {
+                    updatePricing(service);
+                });
+                // Generate initial validation messages
+                updateUI();
+            }, 100);
+        }
+
+        // Run on load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+
+</html>
